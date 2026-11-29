@@ -1054,6 +1054,11 @@
       });
       if (!hold) click(d, t0 - actx.currentTime - 0.01, vol * 0.6, 1800, out);
     },
+    // Новорічна: дзвіночки — чиста нота з дзвінкими обертонами й швидким згасанням
+    xmas: (d, f, t0, dur, vol, out, hold) => synthNote(d, f, t0, hold ? dur : dur * 0.9, vol * 1.1, out, hold, {
+      cutoff: 4200, q: 0.5, attack: 0.002,
+      layers: [['sine', 1, 0.8], ['sine', 2, 0.28], ['sine', 3.01, 0.12], ['triangle', 4, 0.05]],
+    }),
     // OLED: мінімалізм — коротка приглушена нота
     mono: (d, f, t0, dur, vol, out, hold) => synthNote(d, f, t0, hold ? dur : dur * 0.6, vol * 1.4, out, hold, {
       cutoff: 1800, q: 0.5, attack: 0.004,
@@ -1119,14 +1124,73 @@
     { id: 'synth', name: 'Синтвейв', desc: 'Ретро-80-ті, сонце й сітка', sw: ['#1a0533', '#ff3cac', '#2bd2ff'] },
     { id: 'light', name: 'Світлий', desc: 'Чисто й спокійно вдень', sw: ['#f5f2ea', '#0f8f80', '#7c4dcc'] },
     { id: 'mono', name: 'OLED', desc: 'Чорний мінімалізм, економить батарею', sw: ['#000000', '#ffffff', '#8a8a8a'] },
+    { id: 'xmas', name: 'Новорічна 🎄', desc: 'Ялинка з гірляндою, льодяники й сніг', sw: ['#0b1622', '#e23b4a', '#2fa565'] },
   ];
-  const THEME_COLOR = { neon: '#05070f', cyber: '#0a0a12', terminal: '#030803', synth: '#1a0533', light: '#f5f2ea', mono: '#000000' };
+  const THEME_COLOR = { neon: '#05070f', cyber: '#0a0a12', terminal: '#030803', synth: '#1a0533', light: '#f5f2ea', mono: '#000000', xmas: '#0b1622' };
+
+  /* Падаючий сніг (новорічна тема). Оптимізація:
+     — одне полотно й один шлях на всі сніжинки (один виклик малювання на кадр);
+     — ~30 кадрів/с замість 60, без піксельного подвоєння на екранах з високою щільністю;
+     — сніжинок за площею екрана (до 80), на телефоні — менше;
+     — у фоновій вкладці браузер сам зупиняє requestAnimationFrame; із «зменшити рух» у системі — снігу немає. */
+  const snow = (() => {
+    let cv = null, g = null, raf = 0, last = 0, w = 0, h = 0, on = false;
+    let flakes = [];
+    const reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+    const mk = (anywhere) => ({ x: Math.random() * w, y: anywhere ? Math.random() * h : -6, r: 0.8 + Math.random() * 2.2,
+      v: 0.35 + Math.random() * 0.9, ph: Math.random() * 6.28, sw: 0.2 + Math.random() * 0.5 });
+    function size() {
+      w = cv.width = window.innerWidth;
+      h = cv.height = window.innerHeight;
+      const n = Math.round(Math.min(80, (w * h) / 18000));
+      while (flakes.length < n) flakes.push(mk(true));
+      flakes.length = n;
+    }
+    function frame(t) {
+      raf = requestAnimationFrame(frame);
+      if (t - last < 32) return;            // ~30 кадрів/с
+      const dt = last ? Math.min(3, (t - last) / 16.7) : 1;
+      last = t;
+      g.clearRect(0, 0, w, h);
+      g.beginPath();
+      for (const f of flakes) {
+        f.y += f.v * dt;
+        f.ph += 0.012 * dt;
+        f.x += Math.sin(f.ph) * f.sw * dt;
+        if (f.y > h + 4) Object.assign(f, mk(false));
+        g.moveTo(f.x + f.r, f.y);
+        g.arc(f.x, f.y, f.r, 0, 6.2832);
+      }
+      g.fill();
+    }
+    function start() {
+      if (on || reduce.matches) return;
+      cv = cv || $('snow');
+      if (!cv) return;
+      g = cv.getContext('2d');
+      on = true;
+      size();
+      g.fillStyle = 'rgba(255,255,255,.85)';
+      last = 0;
+      raf = requestAnimationFrame(frame);
+    }
+    function stop() {
+      on = false;
+      cancelAnimationFrame(raf);
+      if (g) g.clearRect(0, 0, w, h);
+      flakes = [];
+    }
+    let rt = 0;
+    window.addEventListener('resize', () => { if (!on) return; clearTimeout(rt); rt = setTimeout(() => { size(); g.fillStyle = 'rgba(255,255,255,.85)'; }, 200); });
+    return { start, stop };
+  })();
 
   function applyTheme(id) {
     if (!THEMES.some((t) => t.id === id)) id = 'neon';
     settings.theme = id;
     saveSettings();
     document.documentElement.setAttribute('data-theme', id);
+    if (id === 'xmas') snow.start(); else snow.stop();
     document.querySelector('meta[name="theme-color"]').setAttribute('content', THEME_COLOR[id]);
     document.querySelectorAll('.theme').forEach((b) => b.classList.toggle('is-active', b.dataset.theme === id));
   }
