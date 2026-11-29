@@ -1,42 +1,6 @@
 {
- "updatedAt": "2026-11-25T15:09:58.066Z",
+ "updatedAt": "2026-11-29T13:46:14.289Z",
  "overrides": [
-  {
-   "group_name": "П-21",
-   "week": 1,
-   "day": "monday",
-   "pair": 1,
-   "subject": "create table \"Нагетс\" (   id bigint generated always as identity primary key,   created_at timestamptz not null default now(),   name text,   quantity integer,   price numeric );",
-   "teacher": "create table \"Нагетс\" (   id bigint generated always as identity primary key,   created_at timestamptz not null default now(),   name text,   quantity integer,   price numeric );",
-   "removed": false
-  },
-  {
-   "group_name": "П-21",
-   "week": 1,
-   "day": "monday",
-   "pair": 2,
-   "subject": "create table \"Нагетс\" (   id bigint generated always as identity primary key,   created_at timestamptz not null default now(),   name text,   quantity integer,   price numeric );",
-   "teacher": "create table \"Нагетс\" (   id bigint generated always as identity primary key,   created_at timestamptz not null default now(),   name text,   quantity integer,   price numeric );",
-   "removed": false
-  },
-  {
-   "group_name": "П-21",
-   "week": 2,
-   "day": "monday",
-   "pair": 1,
-   "subject": "</textarea><script>alert(1)</script>",
-   "teacher": "</textarea><script>alert(1)</script>",
-   "removed": false
-  },
-  {
-   "group_name": "П-21",
-   "week": 2,
-   "day": "tuesday",
-   "pair": 1,
-   "subject": "<script>alert(document.domain)</script>",
-   "teacher": "<script>alert(document.domain)</script>",
-   "removed": false
-  },
   {
    "group_name": "П-42",
    "week": 1,
