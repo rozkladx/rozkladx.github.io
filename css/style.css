@@ -322,7 +322,8 @@ body.alarm .logo__ping { animation-duration: .8s; }
 .acc .field select, .acc__grid select { width: 100%; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2); }
 .acc__tabs { display: flex; margin-bottom: 14px; }
 .acc__tabs .seg__btn { flex: 1; }
-.acc__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-right: 44px; }
+.acc__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-right: 44px; flex-wrap: wrap; }
+.acc__actions { margin: 0; flex-wrap: wrap; justify-content: flex-end; }
 .acc__head .modal__title { margin-right: 0; }
 .acc__msg { min-height: 18px; margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--ok); }
 .acc__msg.is-bad { color: var(--hot); }
@@ -514,6 +515,7 @@ body.alarm .logo__ping { animation-duration: .8s; }
 .lesson__body { min-width: 0; }
 .lesson__subject { font-weight: 800; overflow-wrap: anywhere; }
 .lesson__teacher { color: var(--muted); font-size: 13px; }
+.lesson__subtag { color: var(--muted); font-weight: 600; }
 .lesson__orig { color: var(--muted); font-size: 12px; font-style: italic; }
 .lesson__link {
   width: 36px; height: 36px; display: grid; place-items: center;
@@ -580,6 +582,12 @@ td.grid__no span { display: block; }
 .otable tr.is-mine td { background: color-mix(in srgb, var(--warn) 14%, transparent); font-weight: 700; }
 .otable tr.is-cancel td:last-child { color: var(--hot); }
 .otable__g { font-weight: 800; white-space: nowrap; }
+/* коротка таблиця на головній: вміщується без горизонтальної прокрутки */
+.otable--short { min-width: 0; table-layout: auto; }
+.otable--short td:last-child { overflow-wrap: anywhere; }
+.otable--short th:nth-child(2), .otable--short td:nth-child(2) { width: 1%; white-space: nowrap; }
+.orders__full { display: block; margin: 0 14px 12px auto; border: 0; background: none; color: var(--accent); font-size: 12px; font-weight: 700; cursor: pointer; }
+.orders__full:hover { text-decoration: underline; }
 
 .foot { display: flex; flex-direction: column; gap: 8px; text-align: center; color: var(--muted); font-size: 12px; padding: 8px 4px; }
 .foot__links { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
@@ -713,7 +721,8 @@ td.grid__no span { display: block; }
 
 /* неон: кулі світла + сітка */
 [data-theme="neon"] .fx__orb, [data-theme="neon"] .fx__grid { display: block; }
-.fx__orb { width: 560px; height: 560px; border-radius: 50%; filter: blur(80px); }
+/* без filter: blur — радіальний градієнт і так м'який, а розмиття 560-піксельних куль дуже дороге */
+.fx__orb { width: 760px; height: 760px; border-radius: 50%; }
 .fx__orb--a { left: -220px; top: -80px; background: radial-gradient(circle, rgba(70, 110, 255, .38), transparent 70%); animation: orbA 16s ease-in-out infinite; }
 .fx__orb--b { right: -240px; bottom: -160px; background: radial-gradient(circle, rgba(255, 50, 105, .28), transparent 70%); animation: orbB 19s ease-in-out infinite; }
 .fx__grid {
@@ -828,6 +837,90 @@ body.alarm .fx__orb--a, body.alarm .fx__orb--b { background: radial-gradient(cir
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { opacity: 0; transform: translateY(12px) scale(.97); } }
 
+/* =========================================================
+   ДАШБОРД (новий вигляд)
+   Телефон — один стовпчик; планшет — ширший стовпчик; ПК — дві колонки:
+   зліва «зараз» + розклад, справа тривога, заміни й розпорядження (прилипає при прокрутці).
+========================================================= */
+.app { grid-template-areas: "top" "alert" "hero" "note" "sched" "orders" "foot"; }
+.top { grid-area: top; }
+.alert-bar { grid-area: alert; }
+.hero { grid-area: hero; }
+.order-note { grid-area: note; }
+.sched { grid-area: sched; }
+.orders { grid-area: orders; }
+.foot { grid-area: foot; }
+
+/* шапка — окрема смуга-картка */
+.top { padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+
+/* пари — «таймлайн»: лінія часу з вузлами-номерами замість суцільного списку рядків */
+/* Лінія лише в проміжках між картками (не за ними): картки напівпрозорі, і суцільну лінію позаду
+   було видно крізь них. --rail — центр кружечка з номером від лівого краю картки. */
+.lessons { position: relative; gap: 12px; }
+.lesson { --rail: 34px; border-radius: var(--radius); padding: 14px 16px; }
+.lesson:not(:last-child)::after {
+  content: ""; position: absolute; left: var(--rail); top: 100%; width: 2px; height: 14px;
+  background: linear-gradient(var(--accent), var(--accent-2)); border-radius: 2px; pointer-events: none;
+}
+.lesson__num { position: relative; z-index: 1; box-shadow: 0 0 0 4px var(--surface); }
+.lesson.is-past { opacity: .55; }
+.lesson.is-now { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ok) 40%, transparent), 0 8px 26px color-mix(in srgb, var(--ok) 18%, transparent); }
+
+/* блок «зараз»: підпис і назва зліва, таймер великим справа */
+.hero { display: grid; grid-template-columns: 1fr; align-content: center; min-height: 150px; }
+.hero__timer strong { font-family: var(--font-display); }
+
+/* заголовки панелей — з тонкою лінією під ними */
+.sched__head { padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+
+@media (min-width: 1100px) {
+  .app {
+    width: min(1380px, 100%);
+    padding: 20px 24px 40px;
+    gap: 18px;
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
+    grid-template-areas:
+      "top    top"
+      "hero   alert"
+      "hero   note"
+      "sched  orders"
+      "foot   foot";
+    align-items: start;
+  }
+  .hero { align-self: stretch; grid-template-columns: 1fr auto; column-gap: 28px; padding: 26px 28px; }
+  .hero__label, .hero__subject, .hero__meta, .progress, .hero__join { grid-column: 1; }
+  .hero__timer {
+    grid-column: 2; grid-row: 1 / span 3; align-self: center; margin: 0; text-align: right;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+  }
+  .hero__timer strong { font-size: 40px; line-height: 1; margin: 0; }
+  .hero__subject { font-size: 34px; }
+  .alert-bar { align-self: stretch; }
+  .order-note { align-self: start; }
+  /* права колонка з розпорядженнями прилипає й гортається окремо */
+  .orders { position: sticky; top: 16px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
+  /* grid-auto-rows: max-content — інакше в обмеженій за висотою колонці браузер стискав картки
+     (у них overflow: hidden) у тонкі смужки замість того, щоб прокручувати список */
+  .orders__list { overflow-y: auto; min-height: 0; padding-right: 4px; margin-right: -4px; grid-auto-rows: max-content; align-content: start; }
+  .orders__list > * { flex-shrink: 0; }
+  .orders .table-wrap { margin: 0 10px 10px; }
+  .orders .order__head { font-size: 13px; padding: 10px 12px; gap: 6px 8px; }
+  .orders .order__title { min-width: 0; flex: 1 1 150px; }
+  .orders .order__head .badge { margin-left: auto; }
+  .otable { font-size: 12px; }
+  .foot { text-align: left; }
+}
+
+/* Декоративний рух (фон, логотип, переливи заголовка) — лише з налаштуванням «Анімований фон» (html.motion).
+   Без нього сторінка в спокої майже не навантажує процесор. Тривога блимає завжди. */
+html:not(.motion) .fx *,
+html:not(.motion) .brand__logo,
+html:not(.motion) .logo__ping,
+html:not(.motion) .brand__title,
+html:not(.motion) .brand__title::after,
+html:not(.motion) .h2::after { animation: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
@@ -851,7 +944,7 @@ body.alarm .fx__orb--a, body.alarm .fx__orb--b { background: radial-gradient(cir
   .days { gap: 4px; }
   .day__num { font-size: 16px; }
   .day__sub { font-size: 8px; }
-  .lesson { grid-template-columns: 32px 46px 1fr; gap: 10px; padding: 10px; }
+  .lesson { grid-template-columns: 32px 46px 1fr; gap: 10px; padding: 10px; --rail: 25px; }
   .lesson__num { width: 32px; height: 32px; font-size: 15px; }
   .lesson__when { font-size: 12px; }
   .lesson__link { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; }
@@ -866,3 +959,10 @@ body.alarm .fx__orb--a, body.alarm .fx__orb--b { background: radial-gradient(cir
   .tabs__btn { padding: 8px 6px; font-size: 12px; }
   .fx__sun { width: 240px; height: 240px; margin-left: -120px; }
 }
+
+/* історія: пари в минулі дні з урахуванням замін */
+.hist__pick input { padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2); color: var(--text); margin-bottom: 10px; }
+.hist__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.hist__chip { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); font-size: 12px; font-weight: 700; color: var(--muted); }
+.hist__chip.has-mine { color: var(--text); border-color: color-mix(in srgb, var(--warn) 55%, transparent); }
+.hist__chip.is-active { background: var(--accent); color: var(--on-accent); border-color: transparent; }

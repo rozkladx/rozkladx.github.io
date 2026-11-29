@@ -13,6 +13,8 @@ const ORDERS_KEEP = 80;
 const UA = { 'User-Agent': 'RozkladX schedule bot (+https://rozkladx.github.io/)' };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// куди писати файли: data/ (GitHub Actions) або, напр., data/live/ на власному сервері (server/worker.mjs)
+const OUT = (process.env.DATA_DIR || 'data').replace(/\/+$/, '');
 
 /* ---------- База (supabase/history.sql) ----------
    Пише лише за наявності секрету SUPABASE_SERVICE_ROLE_KEY. Без нього все працює як раніше — лише файли data/*.json. */
@@ -100,7 +102,7 @@ async function buildSchedules() {
   const groups = extractGroups(html);
   if (groups.length < 10) throw new Error(`на сторінці знайдено лише ${groups.length} груп — макет сайту змінився?`);
   let prev = {};
-  try { prev = Object.fromEntries((JSON.parse(await readFile('data/schedules.json', 'utf8')).groups || []).map((g) => [g.name, g])); } catch (e) { /* перший запуск */ }
+  try { prev = Object.fromEntries((JSON.parse(await readFile(OUT + '/schedules.json', 'utf8')).groups || []).map((g) => [g.name, g])); } catch (e) { /* перший запуск */ }
 
   const parsedByFile = new Map();
   const out = [];
@@ -132,19 +134,19 @@ async function buildSchedules() {
   // хеш змісту: якщо розклади ті самі, файл не чіпаємо — ні коміту, ні перезбирання сайту
   const hash = createHash('sha256').update(JSON.stringify(out)).digest('hex').slice(0, 16);
   let prevHash = null;
-  try { prevHash = JSON.parse(await readFile('data/schedules.json', 'utf8')).hash || null; } catch (e) { /* перший запуск */ }
+  try { prevHash = JSON.parse(await readFile(OUT + '/schedules.json', 'utf8')).hash || null; } catch (e) { /* перший запуск */ }
   // коли востаннє ПЕРЕВІРЯЛИ PDF (а не коли розклад востаннє змінювався) — маленький окремий файл,
   // щоб сайт показував справжню дату перевірки, не перезаписуючи великий schedules.json
-  await writeFile('data/status.json', JSON.stringify({ schedulesCheckedAt: new Date().toISOString(), ok, total: groups.length }, null, 1));
+  await writeFile(OUT + '/status.json', JSON.stringify({ schedulesCheckedAt: new Date().toISOString(), ok, total: groups.length }, null, 1));
   if (prevHash === hash) { console.log(`Розклади без змін (${ok}/${groups.length}), файл не оновлюю`); return; }
-  await writeFile('data/schedules.json', JSON.stringify({ generatedAt: new Date().toISOString(), hash, source: SCHEDULE_PAGE, groups: out }, null, 1));
+  await writeFile(OUT + '/schedules.json', JSON.stringify({ generatedAt: new Date().toISOString(), hash, source: SCHEDULE_PAGE, groups: out }, null, 1));
   console.log(`Готово: ${ok}/${groups.length} груп (зміни є)`);
 }
 
 // архів розпоряджень: файл на Drive щоразу перезаписують, тож зберігаємо кожну нову версію
 async function buildOrders() {
   let store = { orders: [] };
-  try { store = JSON.parse(await readFile('data/orders.json', 'utf8')); } catch (e) { /* перший запуск */ }
+  try { store = JSON.parse(await readFile(OUT + '/orders.json', 'utf8')); } catch (e) { /* перший запуск */ }
   const base = `https://docs.google.com/spreadsheets/d/${DRIVE_ID}/gviz/tq?tqx=out:csv&headers=0`;
   let added = 0;
   const changed = [];   // нові/змінені — їх і пишемо в базу
@@ -161,7 +163,7 @@ async function buildOrders() {
   // у файлі — лише останні ORDERS_KEEP (щоб не розростався); у базі зберігаються всі
   store.orders = store.orders.slice(0, ORDERS_KEEP);
   store.updatedAt = new Date().toISOString();
-  if (added) await writeFile('data/orders.json', JSON.stringify(store, null, 1));
+  if (added) await writeFile(OUT + '/orders.json', JSON.stringify(store, null, 1));
   console.log(`Розпорядження: нових/змінених ${added}, усього ${store.orders.length}`);
 }
 
@@ -178,14 +180,14 @@ async function exportOverrides() {
   if (!r.ok) throw new Error('Supabase: HTTP ' + r.status + ' ' + (await r.text()).slice(0, 200));
   const rows = await r.json();
   let prev = null;
-  try { prev = JSON.parse(await readFile('data/overrides.json', 'utf8')); } catch (e) { /* перший запуск */ }
+  try { prev = JSON.parse(await readFile(OUT + '/overrides.json', 'utf8')); } catch (e) { /* перший запуск */ }
   // комітимо лише коли правки справді змінились
   if (prev && JSON.stringify(prev.overrides) === JSON.stringify(rows)) { console.log(`Правки: без змін (${rows.length})`); return; }
-  await writeFile('data/overrides.json', JSON.stringify({ updatedAt: new Date().toISOString(), overrides: rows }, null, 1));
+  await writeFile(OUT + '/overrides.json', JSON.stringify({ updatedAt: new Date().toISOString(), overrides: rows }, null, 1));
   console.log(`Правки: збережено ${rows.length}`);
 }
 
-await mkdir('data', { recursive: true });
+await mkdir(OUT, { recursive: true });
 try { await exportOverrides(); } catch (e) { console.log('Правки: ' + e.message); }
 await buildOrders();
 if (!process.argv.includes('--only-orders')) await buildSchedules();
