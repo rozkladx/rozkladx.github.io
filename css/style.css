@@ -900,9 +900,9 @@ body.alarm .fx__orb--a, body.alarm .fx__orb--b { background: radial-gradient(cir
   border-radius: 8px 8px 0 0;
 }
 [data-theme="xmas"] .hero::after { top: 0; }
-/* маленький Санта сидить на верхньому краї панелі розкладу */
-[data-theme="xmas"] .sched::before { content: ""; position: absolute; right: 26px; top: -50px; width: 62px; height: 62px; z-index: 3; pointer-events: none;
-  background: url("../assets/xmas/santa.png") no-repeat center / contain; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45)); }
+/* Санта на санчатах з оленями — у вільній правій частині панелі «Сьогодні» (статичний фон панелі — без навантаження) */
+[data-theme="xmas"] .hero { background: url("../assets/xmas/sleigh.svg") no-repeat right 28px center / min(42%, 380px) auto, var(--surface); }
+@media (max-width: 720px) { [data-theme="xmas"] .hero { background: url("../assets/xmas/sleigh.svg") no-repeat right 14px bottom 12px / 46% auto, var(--surface); } }
 [data-theme="xmas"] .brand__logo { box-shadow: 0 0 0 2px rgba(255, 255, 255, .25), var(--glow); }
 [data-theme="xmas"] .lesson__num, [data-theme="xmas"] .day.is-active, [data-theme="xmas"] .seg__btn.is-active, [data-theme="xmas"] .btn--accent {
   background: linear-gradient(135deg, #e23b4a, #b81d2e); }
