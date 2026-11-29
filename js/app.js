@@ -2014,12 +2014,26 @@
     $('closeDrawer').addEventListener('click', closeDrawer);
     onBackdropClick($('drawerBg'), closeDrawer);
     document.querySelectorAll('.tabs__btn').forEach((b) => b.addEventListener('click', () => selectTab(b.dataset.tab)));
-    $('themeQuick').addEventListener('click', () => {
-      const i = THEMES.findIndex((t) => t.id === settings.theme);
-      applyTheme(THEMES[(i + 1) % THEMES.length].id);
-      toast('Стиль: ' + THEMES[(i + 1) % THEMES.length].name);
-      playSound('ui');
-    });
+    // 🎨 — випадаючий список стилів (а не перемикання по колу: так уночі не «проскочиш» через світлу тему)
+    const tMenu = $('themeMenu'), tBtn = $('themeQuick');
+    const setTMenu = (open) => { tMenu.hidden = !open; tBtn.setAttribute('aria-expanded', String(open)); };
+    const drawTMenu = () => {
+      tMenu.textContent = '';
+      for (const t of THEMES) {
+        const b = el('button', 'tmenu__item' + (t.id === settings.theme ? ' is-active' : ''));
+        b.type = 'button';
+        b.setAttribute('role', 'option');
+        b.setAttribute('aria-selected', String(t.id === settings.theme));
+        const sw = el('span', 'tmenu__sw');
+        t.sw.forEach((c) => { const i = el('i'); i.style.background = c; sw.appendChild(i); });
+        b.append(sw, el('span', null, t.name));
+        b.addEventListener('click', () => { applyTheme(t.id); playSound('ui'); setTMenu(false); });
+        tMenu.appendChild(b);
+      }
+    };
+    tBtn.addEventListener('click', () => { if (tMenu.hidden) { drawTMenu(); setTMenu(true); } else setTMenu(false); });
+    document.addEventListener('pointerdown', (e) => { if (!tMenu.hidden && !$('themeMenuWrap').contains(e.target)) setTMenu(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !tMenu.hidden) { setTMenu(false); tBtn.focus(); } });
 
     $('regionSelect').addEventListener('change', (e) => {
       settings.region = e.target.value;
