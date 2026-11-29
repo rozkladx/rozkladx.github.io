@@ -2281,7 +2281,21 @@
   const inp = (type, ph, val) => { const i = document.createElement('input'); i.type = type; if (ph) i.placeholder = ph; if (val != null) i.value = val; return i; };
   const btn = (text, cls, onClick) => { const b = el('button', 'btn ' + (cls || ''), text); b.type = 'button'; if (onClick) b.addEventListener('click', onClick); return b; };
   const msgBox = () => el('div', 'acc__msg');
-  const say = (box, text, bad) => { box.textContent = text; box.classList.toggle('is-bad', !!bad); };
+  // технічні відповіді бази (немає функції/таблиці, кеш схеми, мережа) людині не показуємо — лише зрозуміле
+  // пояснення; подробиці — у консолі для розробника
+  function friendlyError(text) {
+    const t = String(text || '');
+    if (/could not find the (function|table)|schema cache|does not exist|PGRST20[0-9]/i.test(t)) {
+      console.warn('[RozkladX] база:', t);
+      return 'Ця дія ще не ввімкнена на сервері. Спробуйте пізніше або повідомте адміністратора сайту.';
+    }
+    if (/failed to fetch|network|load failed|timeout/i.test(t)) {
+      console.warn('[RozkladX] мережа:', t);
+      return 'Немає зв\'язку з сервером. Перевірте інтернет і спробуйте ще раз.';
+    }
+    return t;
+  }
+  const say = (box, text, bad) => { box.textContent = bad ? friendlyError(text) : text; box.classList.toggle('is-bad', !!bad); };
   // повідомлення Supabase Auth (англійською) → зрозуміле пояснення українською
   function authErr(error) {
     const m = String((error && error.message) || error || '');
@@ -2991,7 +3005,7 @@
     }));
     sb.rpc('admin_teacher_invite').then(({ data, error }) => {
       out.value = error ? '' : teacherLink(data);
-      if (error) say(m, 'Помилка: ' + error.message + ' — чи виконано supabase/teachers.sql?', true);
+      if (error) say(m, error.message, true);
     });
     const row = el('div', 'row-btns');
     row.append(copy, rotate);
